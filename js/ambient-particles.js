@@ -21,9 +21,9 @@ function initAmbientParticles() {
   }
 
   function particleCount() {
-    if (reducedMotion) return 60;
-    if (isMobile() || document.body.classList.contains("is-mobile-perf")) return 70;
-    return 110;
+    if (reducedMotion) return 28;
+    if (isMobile() || document.body.classList.contains("is-mobile-perf")) return 32;
+    return 48;
   }
 
   function getHue() {
@@ -51,12 +51,12 @@ function initAmbientParticles() {
       y: Math.random() * height,
       vx: (Math.random() - 0.5) * 0.2,
       vy: (Math.random() - 0.5) * 0.2 - 0.05,
-      size: 2 + Math.random() * 3.8,
+      size: 1.6 + Math.random() * 2.6,
       hue,
-      hueOffset: (Math.random() - 0.5) * 24,
-      sat: 72 + Math.random() * 10,
-      light: 58 + Math.random() * 10,
-      alpha: 0.28 + Math.random() * 0.22,
+      hueOffset: (Math.random() - 0.5) * 28,
+      sat: 48 + Math.random() * 18,
+      light: 62 + Math.random() * 12,
+      alpha: 0.12 + Math.random() * 0.16,
       phase: Math.random() * Math.PI * 2,
       drift: 0.3 + Math.random() * 0.5,
     };
@@ -78,8 +78,8 @@ function initAmbientParticles() {
     ctx.globalAlpha = scrolling ? p.alpha * 0.7 : p.alpha;
     ctx.fillStyle = `hsl(${p.hue}, ${p.sat}%, ${p.light}%)`;
     if (!scrolling) {
-      ctx.shadowColor = `hsla(${p.hue}, 80%, 62%, 0.45)`;
-      ctx.shadowBlur = p.size * (isMobile() ? 1.2 : 1.5);
+      ctx.shadowColor = `hsla(${p.hue}, 55%, 70%, 0.28)`;
+      ctx.shadowBlur = p.size * (isMobile() ? 0.8 : 1.1);
     }
     ctx.beginPath();
     ctx.arc(0, 0, p.size * 0.5, 0, Math.PI * 2);

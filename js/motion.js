@@ -57,28 +57,29 @@
     lenis?.start?.();
   }
 
-  /* Approximate cubic-bezier(0.25, 0.4, 0.25, 1) for Lenis scrollTo */
-  function cubicBezierEase(t) {
-    // Sample y for cubic-bezier(0.25, 0.4, 0.25, 1) via Newton on x
-    const x1 = 0.25;
-    const y1 = 0.4;
-    const x2 = 0.25;
-    const y2 = 1;
-    let x = t;
-    for (let i = 0; i < 5; i++) {
-      const cx = 3 * x1;
-      const bx = 3 * (x2 - x1) - cx;
-      const ax = 1 - cx - bx;
-      const current = ((ax * x + bx) * x + cx) * x - t;
-      const dx = (3 * ax * x + 2 * bx) * x + cx;
-      if (Math.abs(dx) < 1e-6) break;
-      x -= current / dx;
-    }
-    const cy = 3 * y1;
-    const by = 3 * (y2 - y1) - cy;
-    const ay = 1 - cy - by;
-    return ((ay * x + by) * x + cy) * x;
+  /* Sample a CSS cubic-bezier curve for Lenis scrollTo. */
+  function makeCubicBezierEase(x1, y1, x2, y2) {
+    return function cubicBezierEase(t) {
+      let x = t;
+      for (let i = 0; i < 5; i++) {
+        const cx = 3 * x1;
+        const bx = 3 * (x2 - x1) - cx;
+        const ax = 1 - cx - bx;
+        const current = ((ax * x + bx) * x + cx) * x - t;
+        const dx = (3 * ax * x + 2 * bx) * x + cx;
+        if (Math.abs(dx) < 1e-6) break;
+        x -= current / dx;
+      }
+      const cy = 3 * y1;
+      const by = 3 * (y2 - y1) - cy;
+      const ay = 1 - cy - by;
+      return ((ay * x + by) * x + cy) * x;
+    };
   }
+
+  const cubicBezierEase = makeCubicBezierEase(0.25, 0.4, 0.25, 1);
+  /* Gentle start and stop so folder open/close does not leap on the first frames. */
+  const cubicBezierEaseInOut = makeCubicBezierEase(0.45, 0.05, 0.55, 0.95);
 
   function scrollTo(y, opts = {}) {
     if (reduced || !lenis) {
@@ -88,8 +89,9 @@
     lenis.scrollTo(y, {
       offset: 0,
       duration: opts.duration ?? SNAP_DURATION,
-      easing: cubicBezierEase,
+      easing: opts.easing === "inOut" ? cubicBezierEaseInOut : cubicBezierEase,
       immediate: !!opts.immediate,
+      onComplete: opts.onComplete,
     });
   }
 

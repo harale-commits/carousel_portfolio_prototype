@@ -52,24 +52,132 @@ let cardStep = 0;
 let cardNavigating = false;
 let serviceViewScrollLocked = false;
 let lockedScrollY = 0;
+let folderRestoreScrollY = 0;
+let folderRestoreCardTop = 0;
 
 function isServiceViewActive() {
   return !!document.querySelector(".carousel-stage.is-service-view");
 }
 
+function refreshFolderScroll() {
+  window.Motion?.getLenis?.()?.resize?.();
+}
+
+function scrollPageTo(y, { immediate = false, duration = 0.5, onComplete } = {}) {
+  const target = Math.max(0, y);
+  let finished = false;
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    onComplete?.();
+  };
+
+  if (Math.abs(window.scrollY - target) < 2) {
+    done();
+    return;
+  }
+
+  if (window.Motion?.scrollTo && window.Motion.getLenis?.() && !prefersReducedMotion()) {
+    /* Folder open changes page height; Lenis clamps scrollTo to a stale limit unless resized first. */
+    window.Motion.getLenis().resize();
+    window.Motion.scrollTo(target, { duration, immediate, easing: "inOut", onComplete: done });
+    if (immediate) done();
+    return;
+  }
+
+  window.scrollTo({
+    top: target,
+    behavior: immediate || prefersReducedMotion() ? "auto" : "smooth",
+  });
+
+  if (immediate || prefersReducedMotion()) {
+    done();
+    return;
+  }
+
+  const started = performance.now();
+  const poll = () => {
+    if (Math.abs(window.scrollY - target) < 2 || performance.now() - started > duration * 1000 + 200) {
+      done();
+      return;
+    }
+    requestAnimationFrame(poll);
+  };
+  requestAnimationFrame(poll);
+}
+
+function getFolderRestoreScrollY() {
+  return folderRestoreScrollY;
+}
+
+function getFolderRestoreCardTop() {
+  return folderRestoreCardTop;
+}
+
+function pauseCarouselPin() {
+  folderRestoreScrollY = window.scrollY;
+  const pin = document.querySelector(".hero-pin");
+  const card = document.querySelector(".carousel-item.is-active .file-card");
+  const anchor = card || pin;
+  const beforeTop = anchor?.getBoundingClientRect().top ?? 0;
+  folderRestoreCardTop = beforeTop;
+
+  /* Disabling the pin removes its spacer. Hold the page height so scroll cannot clamp before the card is put back. */
+  const heldMinHeight = document.body.style.minHeight;
+  document.body.style.minHeight = `${document.documentElement.scrollHeight}px`;
+
+  if (carouselTrigger) carouselTrigger.disable(true);
+
+  const afterTop = anchor?.getBoundingClientRect().top ?? 0;
+  const shift = afterTop - beforeTop;
+  if (Math.abs(shift) > 0.5) {
+    window.scrollTo(0, Math.max(0, window.scrollY + shift));
+  }
+
+  document.body.style.minHeight = heldMinHeight;
+
+  const lenis = window.Motion?.getLenis?.();
+  lenis?.resize?.();
+  if (lenis && Math.abs(lenis.animatedScroll - window.scrollY) > 0.5) {
+    lenis.scrollTo(window.scrollY, { immediate: true });
+  }
+}
+
+function syncScrollPosition(y) {
+  const target = Math.max(0, y);
+  window.scrollTo(0, target);
+  const lenis = window.Motion?.getLenis?.();
+  lenis?.resize?.();
+  if (lenis && Math.abs(lenis.animatedScroll - target) > 0.5) {
+    lenis.scrollTo(target, { immediate: true });
+  }
+}
+
+function resumeCarouselPin() {
+  const restoreY = folderRestoreScrollY;
+  const heldMinHeight = document.body.style.minHeight;
+  /* Closing the folder shortens the page. Keep it tall enough that the restored scroll cannot clamp to 0. */
+  document.body.style.minHeight = `${Math.max(document.documentElement.scrollHeight, restoreY + window.innerHeight)}px`;
+
+  if (carouselTrigger) carouselTrigger.enable(true);
+  ScrollTrigger.refresh();
+  syncScrollPosition(restoreY);
+  refreshCarouselPosition();
+  refreshFolderScroll();
+
+  document.body.style.minHeight = heldMinHeight;
+  syncScrollPosition(restoreY);
+}
+
 function lockServiceViewScroll() {
-  if (serviceViewScrollLocked) return;
-  serviceViewScrollLocked = true;
-  lockedScrollY = window.scrollY;
-  document.body.classList.add("is-service-view-locked");
-  if (window.Motion) Motion.stop();
+  /* Folder details open below the card, so the page stays scrollable. */
+  pauseCarouselPin();
 }
 
 function unlockServiceViewScroll() {
-  if (!serviceViewScrollLocked) return;
-  serviceViewScrollLocked = false;
+  resumeCarouselPin();
   document.body.classList.remove("is-service-view-locked");
-  if (window.Motion) Motion.start();
+  serviceViewScrollLocked = false;
 }
 
 function onServiceViewScrollBlock(e) {
@@ -85,7 +193,7 @@ function onServiceViewScrollRestore() {
   }
 }
 let mobileNavCleanup = null;
-let glowHueProxy = { value: 280 };
+let glowHueProxy = { value: 268 };
 let glowHueTween = null;
 let desktopRevealPlayed = false;
 let heroIntroPlayed = false;
@@ -418,7 +526,11 @@ function updateProgressDots(index) {
 
 function navigateToCard(index) {
   if (!carouselTrigger || index < 0 || index >= total) return;
-  if (document.querySelector(".carousel-stage.is-service-view")) return;
+  if (document.querySelector(".carousel-stage.is-service-view")) {
+    if (typeof closeServiceDetail === "function") closeServiceDetail();
+    window.setTimeout(() => navigateToCard(index), 480);
+    return;
+  }
 
   const current = lastCenterIndex >= 0 ? lastCenterIndex : getWrappedCardIndex(cardStep);
   let delta = index - current;
@@ -557,10 +669,13 @@ function splitHeroTitleWords() {
   }
 
   const text = accent.textContent.trim();
+  const words = text.split(/\s+/);
   accent.dataset.split = "true";
-  accent.innerHTML = text
-    .split(/\s+/)
-    .map((word) => `<span class="hero-title-word">${word}</span>`)
+  accent.innerHTML = words
+    .map((word, index) => {
+      const accentClass = index === words.length - 1 ? " hero-title-word--accent" : "";
+      return `<span class="hero-title-word${accentClass}">${word}</span>`;
+    })
     .join(" ");
 
   return accent.querySelectorAll(".hero-title-word");
@@ -573,10 +688,12 @@ function prepHeroIntro() {
   heroPin?.classList.add("is-hero-intro-pending");
 
   const words = splitHeroTitleWords();
-  const cta = document.querySelector(".hero-services-cta");
+  const eyebrow = document.querySelector(".hero-eyebrow");
+  const nav = document.querySelector(".site-nav");
 
   gsap.set(words, { autoAlpha: 0, y: 28, filter: "blur(14px)" });
-  if (cta) gsap.set(cta, { autoAlpha: 0, y: 16, filter: "blur(10px)" });
+  if (eyebrow) gsap.set(eyebrow, { autoAlpha: 0, y: 12 });
+  if (nav) gsap.set(nav, { autoAlpha: 0, y: -10 });
   gsap.set(".carousel-item, .carousel-progress, .carousel-scroll-hint", { autoAlpha: 0 });
   if (!isMobileCarousel()) gsap.set(".arc-svg", { autoAlpha: 0 });
 
@@ -667,13 +784,15 @@ function playCarouselIntro() {
 function initHeroIntro() {
   if (prefersReducedMotion()) {
     heroIntroPlayed = true;
+    splitHeroTitleWords();
     document.querySelector(".hero-pin")?.classList.remove("is-hero-intro-pending");
     gsap.set(".carousel-item, .carousel-progress, .carousel-scroll-hint, .arc-svg", { autoAlpha: 1 });
     return;
   }
 
   const words = prepHeroIntro();
-  const cta = document.querySelector(".hero-services-cta");
+  const eyebrow = document.querySelector(".hero-eyebrow");
+  const nav = document.querySelector(".site-nav");
 
   if (!words.length) {
     playCarouselIntro();
@@ -684,6 +803,24 @@ function initHeroIntro() {
     onComplete: playCarouselIntro,
   });
 
+  if (nav) {
+    tl.to(nav, {
+      autoAlpha: 1,
+      y: 0,
+      duration: 0.55,
+      ease: window.Motion ? Motion.ease() : "power3.out",
+    }, 0);
+  }
+
+  if (eyebrow) {
+    tl.to(eyebrow, {
+      autoAlpha: 1,
+      y: 0,
+      duration: 0.55,
+      ease: window.Motion ? Motion.ease() : "power3.out",
+    }, 0.12);
+  }
+
   tl.to(words, {
     autoAlpha: 1,
     y: 0,
@@ -692,20 +829,6 @@ function initHeroIntro() {
     stagger: 0.1,
     ease: window.Motion ? Motion.ease() : "power3.out",
   }, 0.25);
-
-  if (cta) {
-    tl.to(
-      cta,
-      {
-        autoAlpha: 1,
-        y: 0,
-        filter: "blur(0px)",
-        duration: 0.72,
-        ease: window.Motion ? Motion.ease() : "power3.out",
-      },
-      "-=0.28"
-    );
-  }
 }
 
 function prepDesktopReveal() {

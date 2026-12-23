@@ -4,8 +4,8 @@
   "scripts": {
     "vendor": "bash scripts/vendor.sh",
     "build": "bash scripts/build.sh",
-    "serve": "npm run build && npx --yes serve dist -l 8080",
-    "preview": "npm run build && npx --yes serve dist -l 8080",
+    "serve": "npm run build && npx --yes serve dist -l 5174",
+    "preview": "npm run build && npx --yes serve dist -l 5174",
     "deploy": "npm run build && npx wrangler deploy",
     "test": "playwright test",
     "test:ui": "playwright test --ui",

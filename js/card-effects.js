@@ -152,6 +152,7 @@ function bindFileHover(item, card) {
 
   const onLeave = () => {
     if (!parts.flap) return;
+    if (card.classList.contains("is-folder-expanded")) return;
 
     const tl = getFolderTimeline(card, parts.flap);
     hoverTween = tl;
@@ -181,6 +182,70 @@ function bindFileHover(item, card) {
     /* Cards are still tweening on the arc — recheck once motion settles */
     window.setTimeout(syncPointerHover, 320);
   });
+}
+
+function expandFolderCard(card, openY) {
+  const parts = getFolderParts(card);
+  if (!card || !parts) return;
+
+  card.classList.add("is-folder-open", "is-folder-expanded");
+  card.closest(".carousel-item")?.classList.add("is-folder-expanded");
+
+  const targetY = Number.isFinite(openY) ? openY : -18;
+
+  if (prefersReducedMotion()) {
+    gsap.set(card, { y: targetY });
+    if (parts.flap) gsap.set(parts.flap, { rotationX: -18, transformOrigin: "50% 100%" });
+    return;
+  }
+
+  if (parts.flap) {
+    const tl = getFolderTimeline(card, parts.flap);
+    tl.play();
+  }
+
+  gsap.to(card, {
+    y: targetY,
+    duration: 0.45,
+    ease: window.Motion ? Motion.ease() : "power2.out",
+  });
+  gsap.to(parts.sheets, {
+    y: -26,
+    duration: 0.5,
+    stagger: 0.04,
+    ease: window.Motion ? Motion.ease() : "power2.out",
+  });
+}
+
+function collapseFolderCard(card) {
+  if (!card) return;
+
+  const parts = getFolderParts(card);
+  card.classList.remove("is-folder-expanded");
+  card.closest(".carousel-item")?.classList.remove("is-folder-expanded");
+
+  if (parts?.sheets) {
+    gsap.to(parts.sheets, {
+      y: 0,
+      duration: 0.32,
+      stagger: 0.03,
+      ease: window.Motion ? Motion.ease() : "power2.out",
+      onComplete: () => clearSheetTransforms(parts.sheets),
+    });
+  }
+
+  const restY = typeof isMobileCarousel === "function" && isMobileCarousel() ? -10 : -14;
+  gsap.to(card, {
+    y: restY,
+    duration: 0.32,
+    ease: window.Motion ? Motion.ease() : "power2.out",
+  });
+
+  if (parts?.flap && card._folderTl) {
+    card._folderTl.reverse();
+  } else {
+    animateFolderClose(card);
+  }
 }
 
 function animateFolderClose(card) {

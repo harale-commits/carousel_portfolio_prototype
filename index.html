@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Level Up Your Content</title>
+  <title>ContentStudio — Level Up Your Content</title>
   <link rel="stylesheet" href="css/fonts.css" />
   <link rel="stylesheet" href="vendor/lenis/lenis.css" />
   <link rel="stylesheet" href="css/style.css" />
@@ -12,32 +12,59 @@
   <header class="hero" id="work">
     <div class="hero-pin is-hero-intro-pending">
       <div class="ambient" aria-hidden="true">
+        <div class="ambient-blobs"></div>
         <canvas class="ambient-particles" aria-hidden="true"></canvas>
         <div class="ambient-vignette"></div>
         <div class="ambient-grain"></div>
       </div>
 
+      <nav class="site-nav" aria-label="Primary">
+        <a class="site-logo" href="#work">
+          <svg class="site-logo__mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5.2v13.6L19.2 12 8 5.2z" fill="currentColor"/>
+          </svg>
+          <span>ContentStudio</span>
+        </a>
+        <div class="site-nav__links">
+          <a class="site-nav__link is-active" href="#work">Home</a>
+          <a class="site-nav__link" href="#work">Services</a>
+          <a class="site-nav__link" href="#work">Portfolio</a>
+          <a class="site-nav__link" href="#work">About</a>
+        </div>
+        <a class="site-nav__cta" href="mailto:hello@levelupcontent.com">
+          Get in Touch
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4.5 11.5L11.5 4.5M6 4.5h5.5V10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </nav>
+
       <div class="hero-header">
+        <p class="hero-eyebrow">
+          <svg class="hero-eyebrow__icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M8 1.4l.7 2.1 2.2.1-1.7 1.4.6 2.1L8 6l-1.8 1.1.6-2.1-1.7-1.4 2.2-.1L8 1.4zM3.2 8.6l.4 1.2 1.3.1-1 .8.3 1.2-1-.7-1 .7.3-1.2-1-.8 1.3-.1.4-1.2zM12.8 8.6l.4 1.2 1.3.1-1 .8.3 1.2-1-.7-1 .7.3-1.2-1-.8 1.3-.1.4-1.2z" fill="currentColor"/>
+          </svg>
+          OUR SERVICES
+        </p>
         <h1 class="hero-title">
           <span class="hero-title-accent">Level Up Your Content</span>
         </h1>
-        <a class="hero-services-cta" href="mailto:hello@levelupcontent.com">Click <span class="hero-services-cta__accent">here</span> to get our services</a>
       </div>
 
       <div class="carousel-stage">
         <svg class="arc-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
           <defs>
             <linearGradient id="arc-rail-outer" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="rgba(255,255,255,0.02)" />
-              <stop offset="35%" stop-color="rgba(255,255,255,0.1)" />
-              <stop offset="50%" stop-color="rgba(255,255,255,0.18)" />
-              <stop offset="65%" stop-color="rgba(255,255,255,0.1)" />
-              <stop offset="100%" stop-color="rgba(255,255,255,0.02)" />
+              <stop offset="0%" stop-color="rgba(88, 72, 130, 0.04)" />
+              <stop offset="35%" stop-color="rgba(88, 72, 130, 0.14)" />
+              <stop offset="50%" stop-color="rgba(88, 72, 130, 0.22)" />
+              <stop offset="65%" stop-color="rgba(88, 72, 130, 0.14)" />
+              <stop offset="100%" stop-color="rgba(88, 72, 130, 0.04)" />
             </linearGradient>
             <linearGradient id="arc-rail-inner" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="rgba(99,102,241,0)" />
-              <stop offset="50%" stop-color="rgba(99,102,241,0.45)" />
-              <stop offset="100%" stop-color="rgba(99,102,241,0)" />
+              <stop offset="0%" stop-color="rgba(124, 58, 237, 0)" />
+              <stop offset="50%" stop-color="rgba(124, 58, 237, 0.28)" />
+              <stop offset="100%" stop-color="rgba(124, 58, 237, 0)" />
             </linearGradient>
             <filter id="dot-glow" x="-200%" y="-200%" width="500%" height="500%">
               <feGaussianBlur stdDeviation="6" result="blur" />
@@ -55,14 +82,15 @@
 
         <div class="carousel-track">
           <article class="carousel-item" data-index="0">
-            <div class="card file-card" style="--hue: 280" data-service="video">
+            <div class="card file-card" style="--hue: 268" data-service="video">
               <div class="file-pocket" aria-hidden="true"><span class="file-pocket-shine"></span></div>
               <div class="file-stack" aria-hidden="true">
                 <span class="file-sheet file-sheet--back"></span>
                 <span class="file-sheet file-sheet--mid"></span>
                 <span class="file-sheet file-sheet--front"></span>
               </div>
-              <div class="file-flap">
+              <div class="file-flap-clip">
+                <div class="file-flap">
                 <svg class="file-flap-edge" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36V11C0 4.5 3.2 0 9 0h24c6.2 0 10.2 2.4 13.2 7.4L52 22c2.6 4.6 6.6 7 12 7h27c5.5 0 9 3.2 9 7H0z"/></svg>
                 <div class="file-flap-body">
                   <div class="file-flap-top">
@@ -80,18 +108,20 @@
                   </div>
                 </div>
               </div>
+              </div>
             </div>
           </article>
 
           <article class="carousel-item" data-index="1">
-            <div class="card file-card" style="--hue: 320" data-service="graphics">
+            <div class="card file-card" style="--hue: 330" data-service="graphics">
               <div class="file-pocket" aria-hidden="true"><span class="file-pocket-shine"></span></div>
               <div class="file-stack" aria-hidden="true">
                 <span class="file-sheet file-sheet--back"></span>
                 <span class="file-sheet file-sheet--mid"></span>
                 <span class="file-sheet file-sheet--front"></span>
               </div>
-              <div class="file-flap">
+              <div class="file-flap-clip">
+                <div class="file-flap">
                 <svg class="file-flap-edge" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36V11C0 4.5 3.2 0 9 0h24c6.2 0 10.2 2.4 13.2 7.4L52 22c2.6 4.6 6.6 7 12 7h27c5.5 0 9 3.2 9 7H0z"/></svg>
                 <div class="file-flap-body">
                   <div class="file-flap-top">
@@ -109,18 +139,20 @@
                   </div>
                 </div>
               </div>
+              </div>
             </div>
           </article>
 
           <article class="carousel-item" data-index="2">
-            <div class="card file-card" style="--hue: 210" data-service="cinematic">
+            <div class="card file-card" style="--hue: 204" data-service="cinematic">
               <div class="file-pocket" aria-hidden="true"><span class="file-pocket-shine"></span></div>
               <div class="file-stack" aria-hidden="true">
                 <span class="file-sheet file-sheet--back"></span>
                 <span class="file-sheet file-sheet--mid"></span>
                 <span class="file-sheet file-sheet--front"></span>
               </div>
-              <div class="file-flap">
+              <div class="file-flap-clip">
+                <div class="file-flap">
                 <svg class="file-flap-edge" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36V11C0 4.5 3.2 0 9 0h24c6.2 0 10.2 2.4 13.2 7.4L52 22c2.6 4.6 6.6 7 12 7h27c5.5 0 9 3.2 9 7H0z"/></svg>
                 <div class="file-flap-body">
                   <div class="file-flap-top">
@@ -138,18 +170,20 @@
                   </div>
                 </div>
               </div>
+              </div>
             </div>
           </article>
 
           <article class="carousel-item" data-index="3">
-            <div class="card file-card" style="--hue: 180" data-service="social">
+            <div class="card file-card" style="--hue: 162" data-service="social">
               <div class="file-pocket" aria-hidden="true"><span class="file-pocket-shine"></span></div>
               <div class="file-stack" aria-hidden="true">
                 <span class="file-sheet file-sheet--back"></span>
                 <span class="file-sheet file-sheet--mid"></span>
                 <span class="file-sheet file-sheet--front"></span>
               </div>
-              <div class="file-flap">
+              <div class="file-flap-clip">
+                <div class="file-flap">
                 <svg class="file-flap-edge" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36V11C0 4.5 3.2 0 9 0h24c6.2 0 10.2 2.4 13.2 7.4L52 22c2.6 4.6 6.6 7 12 7h27c5.5 0 9 3.2 9 7H0z"/></svg>
                 <div class="file-flap-body">
                   <div class="file-flap-top">
@@ -167,18 +201,20 @@
                   </div>
                 </div>
               </div>
+              </div>
             </div>
           </article>
 
           <article class="carousel-item" data-index="4">
-            <div class="card file-card" style="--hue: 40" data-service="reel">
+            <div class="card file-card" style="--hue: 38" data-service="reel">
               <div class="file-pocket" aria-hidden="true"><span class="file-pocket-shine"></span></div>
               <div class="file-stack" aria-hidden="true">
                 <span class="file-sheet file-sheet--back"></span>
                 <span class="file-sheet file-sheet--mid"></span>
                 <span class="file-sheet file-sheet--front"></span>
               </div>
-              <div class="file-flap">
+              <div class="file-flap-clip">
+                <div class="file-flap">
                 <svg class="file-flap-edge" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36V11C0 4.5 3.2 0 9 0h24c6.2 0 10.2 2.4 13.2 7.4L52 22c2.6 4.6 6.6 7 12 7h27c5.5 0 9 3.2 9 7H0z"/></svg>
                 <div class="file-flap-body">
                   <div class="file-flap-top">
@@ -196,18 +232,20 @@
                   </div>
                 </div>
               </div>
+              </div>
             </div>
           </article>
 
           <article class="carousel-item" data-index="5">
-            <div class="card file-card" style="--hue: 140" data-service="branding">
+            <div class="card file-card" style="--hue: 142" data-service="branding">
               <div class="file-pocket" aria-hidden="true"><span class="file-pocket-shine"></span></div>
               <div class="file-stack" aria-hidden="true">
                 <span class="file-sheet file-sheet--back"></span>
                 <span class="file-sheet file-sheet--mid"></span>
                 <span class="file-sheet file-sheet--front"></span>
               </div>
-              <div class="file-flap">
+              <div class="file-flap-clip">
+                <div class="file-flap">
                 <svg class="file-flap-edge" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 36V11C0 4.5 3.2 0 9 0h24c6.2 0 10.2 2.4 13.2 7.4L52 22c2.6 4.6 6.6 7 12 7h27c5.5 0 9 3.2 9 7H0z"/></svg>
                 <div class="file-flap-body">
                   <div class="file-flap-top">
@@ -224,6 +262,7 @@
                     </span>
                   </div>
                 </div>
+              </div>
               </div>
             </div>
           </article>
@@ -244,23 +283,20 @@
           <span class="carousel-scroll-hint__chev" aria-hidden="true">›</span>
         </p>
 
-        <div id="service-detail" class="service-detail" hidden aria-hidden="true">
-          <div class="service-detail__float-icons">
-            <svg class="service-detail__orbit-ring" aria-hidden="true"></svg>
-          </div>
-          <button type="button" class="service-detail__back" aria-label="Back to folders">
-            <svg class="service-detail__back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M15 6l-6 6 6 6" />
-            </svg>
-          </button>
-          <div class="service-detail__panel">
-            <div class="service-detail__header-box">
-              <h2 class="service-detail__title" id="service-detail-title"></h2>
-            </div>
-            <div class="service-detail__threads-area">
-              <svg class="service-detail__threads-svg" viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true"></svg>
-              <ul class="service-detail__threads" role="list"></ul>
-            </div>
+        <svg class="folder-arc-thread" hidden aria-hidden="true">
+          <path class="folder-arc-thread__path"></path>
+        </svg>
+      </div>
+
+      <div id="service-detail" class="service-detail" hidden aria-hidden="true">
+        <div class="service-detail__float-icons">
+          <svg class="service-detail__orbit-ring" aria-hidden="true"></svg>
+        </div>
+        <div class="service-detail__panel">
+          <h2 class="service-detail__title" id="service-detail-title"></h2>
+          <div class="service-detail__threads-area">
+            <svg class="service-detail__threads-svg" viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <ul class="service-detail__threads" role="list"></ul>
           </div>
         </div>
       </div>

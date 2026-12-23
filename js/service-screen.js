@@ -1,26 +1,3 @@
-const THREAD_POSITIONS = {
-  desktop: [
-    { x: 4, y: 14 },
-    { x: 16, y: 52 },
-    { x: 50, y: 84 },
-    { x: 84, y: 52 },
-    { x: 96, y: 14 },
-  ],
-  mobile: [
-    { x: 17, y: 18 },
-    { x: 17, y: 62 },
-    { x: 50, y: 96 },
-    { x: 83, y: 62 },
-    { x: 83, y: 18 },
-  ],
-};
-
-function getThreadPositions() {
-  return window.matchMedia("(max-width: 900px)").matches
-    ? THREAD_POSITIONS.mobile
-    : THREAD_POSITIONS.desktop;
-}
-
 const BRAND_META = {
   premiere: { label: "Adobe Premiere Pro", color: "9999FF" },
   aftereffects: { label: "Adobe After Effects", color: "9999FF" },
@@ -95,7 +72,7 @@ function resolveBrand(key) {
 const SERVICE_DATA = {
   video: {
     title: "Video Editing",
-    hue: 280,
+    hue: 268,
     services: [
       "Long-form & YouTube edits",
       "Short-form hooks & retention cuts",
@@ -106,7 +83,7 @@ const SERVICE_DATA = {
   },
   graphics: {
     title: "Graphics",
-    hue: 320,
+    hue: 330,
     services: [
       "Social post & carousel design",
       "Thumbnail & cover art",
@@ -117,7 +94,7 @@ const SERVICE_DATA = {
   },
   cinematic: {
     title: "Cinematic",
-    hue: 210,
+    hue: 204,
     services: [
       "Trailer & teaser edits",
       "Documentary-style pacing",
@@ -128,7 +105,7 @@ const SERVICE_DATA = {
   },
   social: {
     title: "Social Media",
-    hue: 180,
+    hue: 162,
     services: [
       "Platform-native formats",
       "Reels, stories & short clips",
@@ -139,7 +116,7 @@ const SERVICE_DATA = {
   },
   reel: {
     title: "Mobile Reel Shoot",
-    hue: 40,
+    hue: 38,
     services: [
       "On-location vertical shoots",
       "Product & lifestyle reels",
@@ -150,7 +127,7 @@ const SERVICE_DATA = {
   },
   branding: {
     title: "Branding",
-    hue: 140,
+    hue: 142,
     services: [
       "Visual identity systems",
       "Brand guidelines & toolkits",
@@ -163,7 +140,6 @@ const SERVICE_DATA = {
 
 let serviceDetailEl = null;
 let serviceDetailTween = null;
-let threadFloatTweens = [];
 let floatIconTweens = [];
 let iconParallaxHandler = null;
 let iconParallaxQuickTo = [];
@@ -173,16 +149,16 @@ let isServiceDetailOpen = false;
 
 const ORBIT_LAYOUT = {
   desktop: {
-    angles: [155, 205, 335, 385],
-    centerYFactor: 0.34,
+    angles: [188, 216, 324, 352],
+    centerYFactor: 0.52,
     radiusXFactor: 0.44,
-    radiusYFactor: 0.3,
+    radiusYFactor: 0.36,
   },
   mobile: {
-    angles: [186, 215, 325, 354],
-    centerYFactor: 0.28,
-    radiusXFactor: 0.45,
-    radiusYFactor: 0.29,
+    angles: [184, 210, 330, 356],
+    centerYFactor: 0.5,
+    radiusXFactor: 0.5,
+    radiusYFactor: 0.32,
   },
 };
 
@@ -257,14 +233,27 @@ function buildFloatIconMarkup(brands) {
     .join("");
 }
 
-function populateFloatIcons(detail, serviceId) {
+function populateFloatIcons(detail) {
   const container = detail.querySelector(".service-detail__float-icons");
   const ring = detail.querySelector(".service-detail__orbit-ring");
-  const brands = getServiceBrandIcons(serviceId);
-  if (!container || !brands.length) return;
+  if (!container) return;
 
-  container.innerHTML = buildFloatIconMarkup(brands);
+  container.querySelectorAll(".service-detail__float-icon").forEach((icon) => icon.remove());
   if (ring) container.prepend(ring);
+}
+
+function getOrbitBox(detail) {
+  const detailRect = detail.getBoundingClientRect();
+  const area = detail.querySelector(".service-detail__threads-area");
+  const box = (area || detail).getBoundingClientRect();
+  return {
+    width: box.width,
+    height: box.height,
+    offsetX: box.left - detailRect.left,
+    offsetY: box.top - detailRect.top,
+    detailWidth: detailRect.width,
+    detailHeight: detailRect.height,
+  };
 }
 
 function positionOrbitIcons(detail) {
@@ -274,13 +263,13 @@ function positionOrbitIcons(detail) {
   if (!container || !icons.length) return;
 
   const layout = getOrbitLayout();
-  const detailRect = detail.getBoundingClientRect();
-  if (detailRect.width < 2 || detailRect.height < 2) return;
+  const orbit = getOrbitBox(detail);
+  if (orbit.detailWidth < 2 || orbit.detailHeight < 2) return;
 
-  const cx = detailRect.width / 2;
-  const cy = detailRect.height * layout.centerYFactor;
-  const radiusX = detailRect.width * layout.radiusXFactor;
-  const radiusY = detailRect.height * layout.radiusYFactor;
+  const cx = orbit.offsetX + orbit.width / 2;
+  const cy = orbit.offsetY + orbit.height * layout.centerYFactor;
+  const radiusX = orbit.width * layout.radiusXFactor;
+  const radiusY = orbit.height * layout.radiusYFactor;
 
   icons.forEach((icon, index) => {
     const angleDeg = layout.angles[index] || layout.angles[0];
@@ -300,29 +289,35 @@ function positionOrbitIcons(detail) {
     icon.classList.toggle("service-detail__float-icon--tip-right", x < EDGE_PX);
     icon.classList.toggle(
       "service-detail__float-icon--tip-left",
-      detailRect.width - x < EDGE_PX
+      orbit.detailWidth - x < EDGE_PX
     );
   });
 
   if (ring) {
-    ring.setAttribute("viewBox", `0 0 ${Math.max(detailRect.width, 1)} ${Math.max(detailRect.height, 1)}`);
+    ring.setAttribute("viewBox", `0 0 ${Math.max(orbit.detailWidth, 1)} ${Math.max(orbit.detailHeight, 1)}`);
     ring.innerHTML = `<ellipse class="service-detail__orbit-path" cx="${cx}" cy="${cy}" rx="${radiusX}" ry="${radiusY}" />`;
   }
 }
 
 function getOrbitOrigin(detail) {
   const layout = getOrbitLayout();
-  const detailRect = detail.getBoundingClientRect();
+  const orbit = getOrbitBox(detail);
   return {
-    x: detailRect.width / 2,
-    y: detailRect.height * layout.centerYFactor,
+    x: orbit.offsetX + orbit.width / 2,
+    y: orbit.offsetY + orbit.height * layout.centerYFactor,
   };
 }
 
 function bindOrbitResize(detail) {
   unbindOrbitResize();
   orbitResizeHandler = () => {
+    invalidateArcPointCache();
+    getArcPointCache();
+    arcThreadLayout = null;
     if (!isServiceDetailOpen) return;
+    repositionOpenCardBelowArc(lastFocusedCard);
+    fitStageUnderCards(lastFocusedCard);
+    buildThreadPaths(detail, { settled: true });
     positionOrbitIcons(detail);
   };
   window.addEventListener("resize", orbitResizeHandler);
@@ -402,67 +397,248 @@ function startIconParallax(detail, floatIcons) {
 }
 
 function killThreadAnimations() {
-  threadFloatTweens.forEach((tween) => tween.kill());
-  threadFloatTweens = [];
-
   document.querySelectorAll(".service-thread__label").forEach((label) => {
+    gsap.killTweensOf(label);
     gsap.set(label, { x: 0, y: 0 });
   });
 }
 
-function buildThreadPaths(detail, count) {
+function buildThreadPaths(detail, options = {}) {
   const svg = detail.querySelector(".service-detail__threads-svg");
-  if (!svg) return;
+  const area = detail.querySelector(".service-detail__threads-area");
+  const list = detail.querySelector(".service-detail__threads");
+  const threads = [...detail.querySelectorAll(".service-thread")];
+  if (!svg || !area || !list || !threads.length) return;
 
-  const width = 400;
-  const height = 280;
-  const startX = width / 2;
-  const startY = 10;
-  const positions = getThreadPositions().slice(0, count);
+  detail.querySelectorAll(".service-thread__label").forEach((label) => {
+    gsap.set(label, { x: 0, y: 0 });
+  });
 
-  svg.innerHTML = positions
-    .map((pos, index) => {
-      const endX = (pos.x / 100) * width;
-      const endY = (pos.y / 100) * height;
-      const sway = index % 2 === 0 ? -36 : 36;
-      const controlX = (startX + endX) / 2 + sway;
-      const controlY = (startY + endY) / 2 + 12;
-      const path = `M ${startX} ${startY} Q ${controlX} ${controlY} ${endX} ${endY}`;
+  const areaRect = area.getBoundingClientRect();
+  const listRect = list.getBoundingClientRect();
+  const width = Math.max(areaRect.width, 1);
+  const height = Math.max(areaRect.height, 1);
+  const spineX = listRect.left - areaRect.left + 14;
+  const bend = 11;
+  const originX = width / 2;
+  const hookY = 12;
+  const points = threads.map((thread) => {
+    const label = thread.querySelector(".service-thread__label") || thread;
+    const labelRect = label.getBoundingClientRect();
+    return {
+      endX: Math.max(spineX + bend + 6, labelRect.left - areaRect.left - 1),
+      endY: labelRect.top - areaRect.top + labelRect.height / 2,
+    };
+  });
+
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.innerHTML = points
+    .map((point, index) => {
+      const prevY = index === 0 ? hookY : points[index - 1].endY;
+      const start =
+        index === 0
+          ? `M ${originX} 0 L ${originX} ${Math.max(4, hookY - 6)} Q ${originX} ${hookY} ${Math.min(originX - 8, Math.max(spineX + bend, originX - 18))} ${hookY} L ${spineX + bend} ${hookY} Q ${spineX} ${hookY} ${spineX} ${hookY + bend}`
+          : `M ${spineX} ${prevY}`;
+      const path = `${start} L ${spineX} ${Math.max(prevY, point.endY - bend)} Q ${spineX} ${point.endY} ${spineX + bend} ${point.endY} L ${point.endX} ${point.endY}`;
       return `<path class="service-thread__path" data-index="${index}" d="${path}" />`;
     })
     .join("");
+
+  if (options.settled) {
+    svg.querySelectorAll(".service-thread__path").forEach((path) => {
+      gsap.set(path, { autoAlpha: 1, strokeDashoffset: 0 });
+    });
+  }
 }
 
-function startThreadFloatAnimations(threads) {
-  killThreadAnimations();
-  if (isMobilePerf() || prefersReducedMotion()) return;
+let arcPointCache = null;
+let arcThreadCard = null;
+let arcThreadFollowActive = false;
 
-  threads.forEach((thread, index) => {
-    const label = thread.querySelector(".service-thread__label");
-    if (!label) return;
+function invalidateArcPointCache() {
+  arcPointCache = null;
+}
 
-    const driftX = index % 2 === 0 ? 4 : -4;
-    threadFloatTweens.push(
-      gsap.to(label, {
-        y: 7,
-        duration: 1.7 + index * 0.12,
-        yoyo: true,
-        repeat: -1,
-        ease: "sine.inOut",
-        delay: index * 0.08,
-      })
-    );
-    threadFloatTweens.push(
-      gsap.to(label, {
-        x: driftX,
-        duration: 2.4 + index * 0.1,
-        yoyo: true,
-        repeat: -1,
-        ease: "sine.inOut",
-        delay: index * 0.12,
-      })
-    );
+function getArcPointCache() {
+  const path = document.querySelector("#arc-track-outer") || document.querySelector("#arc-path");
+  if (!path) return null;
+  const d = path.getAttribute("d") || "";
+  if (arcPointCache && arcPointCache.path === path && arcPointCache.d === d) return arcPointCache;
+
+  const length = path.getTotalLength();
+  const steps = 120;
+  const points = new Array(steps + 1);
+  for (let i = 0; i <= steps; i += 1) {
+    const point = path.getPointAtLength((length * i) / steps);
+    points[i] = { x: point.x, y: point.y };
+  }
+  arcPointCache = { path, d, points };
+  return arcPointCache;
+}
+
+function getArcScreenPointAtX(screenX) {
+  const svg = document.querySelector(".arc-svg");
+  const cache = getArcPointCache();
+  const ctm = svg?.getScreenCTM();
+  if (!svg || !cache || !ctm) return null;
+
+  const svgPoint = svg.createSVGPoint();
+  let best = null;
+  for (let i = 0; i < cache.points.length; i += 1) {
+    const point = cache.points[i];
+    svgPoint.x = point.x;
+    svgPoint.y = point.y;
+    const screen = svgPoint.matrixTransform(ctm);
+    const dist = Math.abs(screen.x - screenX);
+    if (!best || dist < best.dist) best = { x: screen.x, y: screen.y, dist };
+  }
+  return best;
+}
+
+function followArcCardThread() {
+  if (!isServiceDetailOpen || !arcThreadCard) return;
+  drawArcCardThread(arcThreadCard);
+}
+
+function startArcThreadFollow(card) {
+  arcThreadCard = card;
+  cacheArcThreadLayout(card);
+  if (arcThreadFollowActive || typeof gsap === "undefined") return;
+  arcThreadFollowActive = true;
+  gsap.ticker.add(followArcCardThread);
+}
+
+function stopArcThreadFollow() {
+  if (arcThreadFollowActive && typeof gsap !== "undefined") gsap.ticker.remove(followArcCardThread);
+  arcThreadFollowActive = false;
+  arcThreadCard = null;
+  arcThreadLayout = null;
+}
+
+function getOpenCardYBelowArc(card) {
+  const currentY = Number(gsap.getProperty(card, "y")) || 0;
+  const rect = card.getBoundingClientRect();
+  const samples = [rect.left + 6, (rect.left + rect.right) / 2, rect.right - 6]
+    .map((x) => getArcScreenPointAtX(x))
+    .filter(Boolean);
+  if (!samples.length) return currentY;
+
+  const arcBottom = Math.max(...samples.map((point) => point.y));
+  const gap = Math.round(Math.min(Math.max(window.innerHeight * 0.035, 24), 38));
+  const drop = Math.max(0, arcBottom + gap - rect.top);
+  return currentY + drop;
+}
+
+function hideArcCardThread() {
+  const thread = document.querySelector(".folder-arc-thread");
+  if (!thread) return;
+  thread.hidden = true;
+  thread.setAttribute("hidden", "");
+}
+
+let arcThreadLayout = null;
+
+function cacheArcThreadLayout(card) {
+  const stage = document.querySelector(".carousel-stage");
+  if (!stage || !card) {
+    arcThreadLayout = null;
+    return null;
+  }
+
+  const cardRect = card.getBoundingClientRect();
+  const arcPoint = getArcScreenPointAtX((cardRect.left + cardRect.right) / 2);
+  if (!arcPoint) {
+    arcThreadLayout = null;
+    return null;
+  }
+
+  const stageRect = stage.getBoundingClientRect();
+  arcThreadLayout = {
+    card,
+    x1: arcPoint.x - stageRect.left,
+    y1: arcPoint.y - stageRect.top,
+    x2: (cardRect.left + cardRect.right) / 2 - stageRect.left,
+    cardTop: cardRect.top - stageRect.top,
+    cardY: Number(gsap.getProperty(card, "y")) || 0,
+    width: Math.max(stageRect.width, 1),
+    height: Math.max(stageRect.height, 1),
+  };
+  return arcThreadLayout;
+}
+
+function drawArcCardThread(card, { refresh = false } = {}) {
+  const stage = document.querySelector(".carousel-stage");
+  const thread = stage?.querySelector(".folder-arc-thread");
+  const path = thread?.querySelector(".folder-arc-thread__path");
+  if (!stage || !thread || !path || !card) return;
+
+  if (refresh || !arcThreadLayout || arcThreadLayout.card !== card) cacheArcThreadLayout(card);
+  if (!arcThreadLayout) return;
+
+  const y = Number(gsap.getProperty(card, "y")) || 0;
+  const y2 = arcThreadLayout.cardTop + (y - arcThreadLayout.cardY);
+
+  thread.hidden = false;
+  thread.removeAttribute("hidden");
+  thread.style.setProperty("--service-hue", getServiceDetailEl()?.style.getPropertyValue("--service-hue") || "268");
+  thread.setAttribute("viewBox", `0 0 ${arcThreadLayout.width} ${arcThreadLayout.height}`);
+  path.setAttribute("d", `M ${arcThreadLayout.x1} ${arcThreadLayout.y1} L ${arcThreadLayout.x2} ${Math.max(arcThreadLayout.y1, y2)}`);
+}
+
+let openCardRestY = null;
+let pendingOpenMotion = null;
+
+function cancelPendingOpenMotion() {
+  if (!pendingOpenMotion) return;
+  cancelAnimationFrame(pendingOpenMotion.id);
+  pendingOpenMotion = null;
+}
+
+function scheduleOpenMotion(task) {
+  cancelPendingOpenMotion();
+  const pending = { id: 0 };
+  pendingOpenMotion = pending;
+  /* The click handler measures the open layout before it returns. Starting the
+     drop and scroll in that same blocked turn makes the first painted frame
+     jump ahead by the handler time. Begin motion on the next frame instead. */
+  pending.id = requestAnimationFrame(() => {
+    if (pendingOpenMotion !== pending || !isServiceDetailOpen) return;
+    pendingOpenMotion = null;
+    task();
   });
+}
+
+function placeOpenCardBelowArc(card, { animate = false } = {}) {
+  if (!card) return openCardRestY ?? 0;
+  if (openCardRestY == null) openCardRestY = Number(gsap.getProperty(card, "y")) || 0;
+  const openY = getOpenCardYBelowArc(card);
+  if (typeof expandFolderCard === "function") expandFolderCard(card, openCardRestY);
+  gsap.killTweensOf(card);
+
+  if (!animate || prefersReducedMotion()) {
+    gsap.set(card, { y: openY });
+    drawArcCardThread(card);
+    return openY;
+  }
+
+  gsap.set(card, { y: openCardRestY });
+  startArcThreadFollow(card);
+  gsap.to(card, {
+    y: openY,
+    duration: 0.5,
+    ease: "power2.inOut",
+    onComplete: () => drawArcCardThread(card, { refresh: true }),
+  });
+  return openY;
+}
+
+function repositionOpenCardBelowArc(card) {
+  if (!card) return;
+  if (openCardRestY != null) gsap.set(card, { y: openCardRestY });
+  const openY = getOpenCardYBelowArc(card);
+  gsap.set(card, { y: openY });
+  drawArcCardThread(card);
 }
 
 function getServiceDetailEl() {
@@ -473,16 +649,112 @@ function getServiceDetailEl() {
 }
 
 function getCarouselChrome() {
-  const stage = document.querySelector(".carousel-stage");
-  if (!stage) return [];
+  return [];
+}
 
-  /* Ambient UI only — keep the track/cards so the open morph can happen in place */
-  return [
-    document.querySelector(".hero-header"),
-    stage.querySelector(".arc-svg"),
-    stage.querySelector(".carousel-progress"),
-    stage.querySelector(".carousel-scroll-hint"),
-  ].filter(Boolean);
+function lockArcToStage() {
+  const stage = document.querySelector(".carousel-stage");
+  if (!stage || stage.style.getPropertyValue("--arc-stage-height")) return;
+  stage.style.setProperty("--arc-stage-height", `${stage.getBoundingClientRect().height}px`);
+}
+
+function unlockArcFromStage() {
+  document.querySelector(".carousel-stage")?.style.removeProperty("--arc-stage-height");
+}
+
+function fitStageUnderCards(sourceCard) {
+  const stage = document.querySelector(".carousel-stage");
+  const card = sourceCard || lastFocusedCard;
+  if (!stage || !card) return;
+
+  const stageRect = stage.getBoundingClientRect();
+  const cardBottom = card.getBoundingClientRect().bottom - stageRect.top;
+  const height = Math.max(220, Math.ceil(cardBottom + 8));
+  stage.style.height = `${height}px`;
+  stage.style.minHeight = `${height}px`;
+}
+
+function resetStageFit() {
+  const stage = document.querySelector(".carousel-stage");
+  if (!stage) return;
+  stage.style.height = "";
+  stage.style.minHeight = "";
+  unlockArcFromStage();
+}
+
+function placeFolderChrome(expanded) {
+  const stage = document.querySelector(".carousel-stage");
+  const detail = getServiceDetailEl();
+  const progress = document.querySelector(".carousel-progress");
+  if (!stage || !detail || !progress) return;
+
+  if (expanded) {
+    detail.after(progress);
+    progress.classList.add("is-folder-chrome");
+  } else {
+    stage.appendChild(progress);
+    progress.classList.remove("is-folder-chrome");
+  }
+}
+
+function scrollFolderPage(y, immediate = false, onComplete) {
+  if (typeof scrollPageTo === "function") {
+    scrollPageTo(y, { immediate, duration: 0.5, onComplete });
+    return;
+  }
+  window.scrollTo({
+    top: Math.max(0, y),
+    behavior: immediate || prefersReducedMotion() ? "auto" : "smooth",
+  });
+  onComplete?.();
+}
+
+function getOpenFolderVisualTop(sourceCard) {
+  let top = sourceCard.getBoundingClientRect().top;
+  sourceCard.querySelectorAll(".file-sheet, .file-pocket").forEach((node) => {
+    const rect = node.getBoundingClientRect();
+    if (rect.height > 1) top = Math.min(top, rect.top);
+  });
+  return top;
+}
+
+function getOpenFolderScrollTarget(sourceCard) {
+  const cardRect = sourceCard.getBoundingClientRect();
+  const arcPoint = getArcScreenPointAtX((cardRect.left + cardRect.right) / 2);
+  const folderTop = getOpenFolderVisualTop(sourceCard);
+  const anchorTop = arcPoint ? Math.min(folderTop, arcPoint.y) : folderTop;
+  const desiredTop = Math.min(Math.max(window.innerHeight * 0.08, 28), 72);
+  let target = window.scrollY + (anchorTop - desiredTop);
+
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  return Math.min(Math.max(0, target), maxScroll);
+}
+
+function revealOpenFolder(sourceCard) {
+  const detail = getServiceDetailEl();
+  if (!sourceCard || !detail || detail.hidden) return;
+  if (typeof refreshFolderScroll === "function") refreshFolderScroll();
+
+  const target = getOpenFolderScrollTarget(sourceCard);
+  if (Math.abs(target - window.scrollY) > 4) scrollFolderPage(target, prefersReducedMotion());
+}
+
+function restoreFolderScroll(onComplete) {
+  if (typeof refreshFolderScroll === "function") refreshFolderScroll();
+  const card = lastFocusedCard;
+  const desiredTop = typeof getFolderRestoreCardTop === "function" ? getFolderRestoreCardTop() : card?.getBoundingClientRect().top ?? 0;
+  const currentTop = card?.getBoundingClientRect().top ?? desiredTop;
+  const currentY = card ? Number(gsap.getProperty(card, "y")) || 0 : 0;
+  const restY = openCardRestY ?? currentY;
+  /* Close returns the card to the arc while the page scrolls. Aim at that rested place,
+     otherwise the pin snaps back after the card has already moved. */
+  const restTop = currentTop - (currentY - restY);
+  const target = Math.max(0, window.scrollY + (restTop - desiredTop));
+  if (Math.abs(window.scrollY - target) < 4) {
+    onComplete?.();
+    return;
+  }
+  scrollFolderPage(target, prefersReducedMotion(), onComplete);
 }
 
 function getSiblingCards(sourceCard) {
@@ -536,18 +808,15 @@ function populateServiceDetail(serviceId) {
   if (title) title.textContent = data.title;
   if (list) {
     list.innerHTML = data.services
-      .map((item, index) => {
-        const positions = getThreadPositions();
-        const pos = positions[index] || positions[positions.length - 1];
-        return `<li class="service-thread" style="--thread-x: ${pos.x}%; --thread-y: ${pos.y}%; --thread-i: ${index}">
+      .map(
+        (item, index) => `<li class="service-thread" style="--thread-i: ${index}">
           <span class="service-thread__label">${item}</span>
-        </li>`;
-      })
+        </li>`
+      )
       .join("");
-    buildThreadPaths(detail, data.services.length);
   }
 
-  populateFloatIcons(detail, serviceId);
+  populateFloatIcons(detail);
 
   document.documentElement.style.setProperty("--glow-hue", data.hue);
 }
@@ -562,40 +831,65 @@ function openServiceDetail(serviceId, sourceCard) {
 
   if (serviceDetailTween) serviceDetailTween.kill();
 
-  resetAllFolderCards();
-
   isServiceDetailOpen = true;
-  stage.classList.add("is-service-view");
+  lockArcToStage();
+  const lockedStageHeight = stage.getBoundingClientRect().height;
+  stage.style.height = `${lockedStageHeight}px`;
+  stage.style.minHeight = `${lockedStageHeight}px`;
   if (typeof lockServiceViewScroll === "function") lockServiceViewScroll();
+  document.querySelector(".hero-pin")?.classList.add("is-folder-expanded");
+  if (typeof refreshCarouselPosition === "function") refreshCarouselPosition();
+  stage.classList.add("is-service-view");
+  openCardRestY = Number(gsap.getProperty(sourceCard, "y")) || 0;
+  sourceCard?.classList.add("is-folder-open", "is-folder-expanded");
+  sourceCard?.closest(".carousel-item")?.classList.add("is-folder-expanded");
+  gsap.killTweensOf(sourceCard);
+  gsap.set(sourceCard, { y: openCardRestY });
+  const openY = getOpenCardYBelowArc(sourceCard);
+  sourceCard?.setAttribute("aria-expanded", "true");
+  gsap.set(sourceCard, { y: openY });
+  fitStageUnderCards(sourceCard);
+  const openStageHeight = stage.getBoundingClientRect().height;
+
   detail.hidden = false;
   detail.removeAttribute("hidden");
   detail.setAttribute("aria-hidden", "false");
+  placeFolderChrome(true);
 
   gsap.set(detail, { autoAlpha: 1, opacity: 1, visibility: "visible" });
+  buildThreadPaths(detail);
   positionOrbitIcons(detail);
   bindOrbitResize(detail);
+  if (typeof refreshFolderScroll === "function") refreshFolderScroll();
+
+  const openScrollTarget = getOpenFolderScrollTarget(sourceCard);
+  const animateOpen = !prefersReducedMotion();
+  if (animateOpen) {
+    gsap.set(sourceCard, { y: openCardRestY });
+    stage.style.height = `${lockedStageHeight}px`;
+    stage.style.minHeight = `${lockedStageHeight}px`;
+    hideArcCardThread();
+  } else {
+    placeOpenCardBelowArc(sourceCard, { animate: false });
+    fitStageUnderCards(sourceCard);
+    if (Math.abs(openScrollTarget - window.scrollY) > 4) {
+      scrollFolderPage(openScrollTarget, true);
+    }
+  }
 
   const threads = detail.querySelectorAll(".service-thread");
   const threadPaths = detail.querySelectorAll(".service-thread__path");
   const floatIcons = detail.querySelectorAll(".service-detail__float-icon");
   const floatIconInners = detail.querySelectorAll(".service-detail__float-icon-inner");
   const orbitRing = detail.querySelector(".service-detail__orbit-path");
-  const headerBox = detail.querySelector(".service-detail__header-box");
   const title = detail.querySelector(".service-detail__title");
   const panel = detail.querySelector(".service-detail__panel");
-  const backBtn = detail.querySelector(".service-detail__back");
-  const chrome = getCarouselChrome();
   const siblingCards = getSiblingCards(sourceCard);
   const orbitOrigin = getOrbitOrigin(detail);
-  const useBlur = canSoftBlur();
 
   if (prefersReducedMotion()) {
-    if (sourceCard) gsap.set(sourceCard, { autoAlpha: 0 });
-    gsap.set(siblingCards, { autoAlpha: 0 });
-    gsap.set(chrome, { autoAlpha: 0 });
+    gsap.set(siblingCards, { autoAlpha: 0.55 });
     gsap.set(detail, { autoAlpha: 1 });
-    gsap.set(backBtn, { autoAlpha: 1, x: 0 });
-    gsap.set(headerBox, { autoAlpha: 1, scale: 1, y: 0, filter: "none" });
     gsap.set(title, { autoAlpha: 1 });
     gsap.set(panel, { autoAlpha: 1, scale: 1 });
     gsap.set(orbitRing, { autoAlpha: 0.35, strokeDashoffset: 0 });
@@ -611,21 +905,12 @@ function openServiceDetail(serviceId, sourceCard) {
     gsap.set(floatIconInners, { scale: 1, x: 0, y: 0, rotation: 0 });
     gsap.set(threadPaths, { autoAlpha: 1, strokeDashoffset: 0 });
     gsap.set(threads, { autoAlpha: 1, scale: 1 });
-    backBtn?.focus();
+    sourceCard?.focus({ preventScroll: true });
+    revealOpenFolder(sourceCard);
     return;
   }
 
-  /* Soft dissolve setup */
-  gsap.set(backBtn, { autoAlpha: 0, x: -6 });
   gsap.set(panel, { autoAlpha: 1, scale: 1 });
-  gsap.set(headerBox, {
-    autoAlpha: 0,
-    scale: 0.94,
-    y: 10,
-    filter: useBlur ? "blur(8px)" : "none",
-    transformOrigin: "50% 50%",
-    force3D: true,
-  });
   gsap.set(title, { autoAlpha: 1 });
   gsap.set(orbitRing, { autoAlpha: 0, strokeDashoffset: 160 });
   floatIcons.forEach((icon) => {
@@ -645,111 +930,98 @@ function openServiceDetail(serviceId, sourceCard) {
     if (inner) gsap.set(inner, { x: 0, y: 0, rotation: 0, scale: 0.75, force3D: true });
   });
   gsap.set(threadPaths, { autoAlpha: 0, strokeDashoffset: 120 });
-  gsap.set(threads, { autoAlpha: 0, scale: 0.94 });
+  gsap.set(threads, { autoAlpha: 0, y: 10, scale: 0.96 });
   gsap.set(detail, { opacity: 1 });
 
-  serviceDetailTween = gsap.timeline({
-    defaults: { ease: window.Motion ? Motion.ease() : "power2.out" },
-    onComplete: () => {
-      gsap.set(headerBox, { clearProps: "filter,transform,scale,y" });
-      positionOrbitIcons(detail);
-      floatIcons.forEach((icon) => {
-        gsap.set(icon, { x: 0, y: 0, xPercent: -50, yPercent: -50, scale: 1, autoAlpha: 0.94 });
-      });
-      startThreadFloatAnimations(threads);
-      startFloatIconAnimations(floatIcons);
-      startIconParallax(detail, floatIcons);
-      backBtn?.focus();
-    },
-  });
+  scheduleOpenMotion(() => {
+    /* Height tweening reflows the folder on every frame. Set the open size once,
+       then let the card drop and the page scroll run on transforms. */
+    stage.style.height = `${openStageHeight}px`;
+    stage.style.minHeight = `${openStageHeight}px`;
+    arcThreadLayout = null;
+    placeOpenCardBelowArc(sourceCard, { animate: true });
+    buildThreadPaths(detail);
+    const liveThreadPaths = detail.querySelectorAll(".service-thread__path");
+    gsap.set(liveThreadPaths, { autoAlpha: 0, strokeDashoffset: 120 });
+    if (Math.abs(openScrollTarget - window.scrollY) > 4) {
+      scrollFolderPage(openScrollTarget, false);
+    }
 
-  /* Phase 1 — card soft-dissolves; title box settles in place */
-  serviceDetailTween.to(siblingCards, { autoAlpha: 0, duration: 0.28, stagger: 0.02 }, 0);
-  serviceDetailTween.to(chrome, { autoAlpha: 0, duration: 0.3 }, 0);
-
-  if (sourceCard) {
-    serviceDetailTween.to(
-      sourceCard,
-      {
-        autoAlpha: 0,
-        scale: 0.92,
-        filter: useBlur ? "blur(10px)" : "none",
-        duration: 0.42,
-        ease: window.Motion ? Motion.ease() : "power2.inOut",
+    serviceDetailTween = gsap.timeline({
+      defaults: { ease: window.Motion ? Motion.ease() : "power2.out" },
+      onComplete: () => {
+        drawArcCardThread(sourceCard, { refresh: true });
+        stopArcThreadFollow();
+        positionOrbitIcons(detail);
+        floatIcons.forEach((icon) => {
+          gsap.set(icon, { x: 0, y: 0, xPercent: -50, yPercent: -50, scale: 1, autoAlpha: 0.94 });
+        });
+        startFloatIconAnimations(floatIcons);
+        startIconParallax(detail, floatIcons);
+        sourceCard?.focus({ preventScroll: true });
       },
-      0
+    });
+
+    serviceDetailTween.to(siblingCards, { autoAlpha: 0.72, duration: 0.32, stagger: 0.02 }, 0);
+
+    const stringsAt = 0.12;
+    serviceDetailTween.to(
+      liveThreadPaths,
+      {
+        autoAlpha: 1,
+        strokeDashoffset: 0,
+        duration: 0.5,
+        stagger: 0.06,
+        ease: window.Motion ? Motion.ease() : "power1.out",
+      },
+      stringsAt
     );
-  }
-
-  serviceDetailTween.to(
-    headerBox,
-    {
-      autoAlpha: 1,
-      scale: 1,
-      y: 0,
-      filter: "blur(0px)",
-      duration: 0.48,
-      ease: window.Motion ? Motion.ease() : "power2.out",
-    },
-    0.12
-  );
-  serviceDetailTween.to(backBtn, { autoAlpha: 1, x: 0, duration: 0.32 }, 0.28);
-
-  /* Phase 2 — icons spring onto the orbit */
-  const iconsAt = 0.38;
-  serviceDetailTween.to(
-    orbitRing,
-    {
-      autoAlpha: 0.42,
-      strokeDashoffset: 0,
-      duration: 0.55,
-      ease: window.Motion ? Motion.ease() : "power1.out",
-    },
-    iconsAt
-  );
-  serviceDetailTween.to(
-    floatIcons,
-    {
-      autoAlpha: 0.94,
-      scale: 1,
-      x: 0,
-      y: 0,
-      xPercent: -50,
-      yPercent: -50,
-      rotation: 0,
-      duration: 0.55,
-      stagger: 0.07,
-      ease: window.Motion ? Motion.springSnap() : "back.out(1.5)",
-      force3D: true,
-    },
-    iconsAt + 0.04
-  );
-  serviceDetailTween.to(
-    floatIconInners,
-    {
-      scale: 1,
-      duration: 0.4,
-      stagger: 0.07,
-      ease: window.Motion ? Motion.springUi() : "back.out(1.2)",
-    },
-    iconsAt + 0.08
-  );
-  serviceDetailTween.to(
-    threadPaths,
-    {
-      autoAlpha: 1,
-      strokeDashoffset: 0,
-      duration: 0.45,
-      stagger: 0.05,
-      ease: window.Motion ? Motion.ease() : "power1.out",
-    },
-    iconsAt + 0.12
-  );
-  serviceDetailTween.to(
-    threads,
-    { autoAlpha: 1, scale: 1, duration: 0.38, stagger: 0.05 },
-    iconsAt + 0.14
-  );
+    serviceDetailTween.to(
+      threads,
+      { autoAlpha: 1, y: 0, scale: 1, duration: 0.38, stagger: 0.06 },
+      stringsAt + 0.08
+    );
+    serviceDetailTween.to(
+      orbitRing,
+      {
+        autoAlpha: 0.42,
+        strokeDashoffset: 0,
+        duration: 0.55,
+        ease: window.Motion ? Motion.ease() : "power1.out",
+      },
+      stringsAt + 0.08
+    );
+    serviceDetailTween.to(
+      floatIcons,
+      {
+        autoAlpha: 0.94,
+        scale: 1,
+        x: 0,
+        y: 0,
+        xPercent: -50,
+        yPercent: -50,
+        rotation: 0,
+        duration: 0.55,
+        stagger: 0.07,
+        ease: window.Motion ? Motion.springSnap() : "back.out(1.5)",
+        force3D: true,
+      },
+      stringsAt + 0.1
+    );
+    serviceDetailTween.to(
+      floatIconInners,
+      {
+        scale: 1,
+        duration: 0.4,
+        stagger: 0.07,
+        ease: window.Motion ? Motion.springUi() : "back.out(1.2)",
+      },
+      stringsAt + 0.14
+    );
+    serviceDetailTween.add(() => {
+      drawArcCardThread(sourceCard, { refresh: true });
+    }, 0.5);
+  });
 }
 
 function closeServiceDetail() {
@@ -757,6 +1029,8 @@ function closeServiceDetail() {
   const stage = document.querySelector(".carousel-stage");
   if (!detail || !stage || !isServiceDetailOpen) return;
 
+  cancelPendingOpenMotion();
+  stopArcThreadFollow();
   if (serviceDetailTween) serviceDetailTween.kill();
   killThreadAnimations();
   killFloatIconAnimations();
@@ -765,66 +1039,84 @@ function closeServiceDetail() {
 
   const floatIcons = detail.querySelectorAll(".service-detail__float-icon");
   const floatIconInners = detail.querySelectorAll(".service-detail__float-icon-inner");
-  const headerBox = detail.querySelector(".service-detail__header-box");
   const title = detail.querySelector(".service-detail__title");
-  const backBtn = detail.querySelector(".service-detail__back");
   const threads = detail.querySelectorAll(".service-thread");
   const threadPaths = detail.querySelectorAll(".service-thread__path");
   const orbitRing = detail.querySelector(".service-detail__orbit-path");
   const orbitOrigin = getOrbitOrigin(detail);
-  const chrome = getCarouselChrome();
   const siblingCards = getSiblingCards(lastFocusedCard);
-  const useBlur = canSoftBlur();
 
   gsap.killTweensOf(floatIcons);
   gsap.killTweensOf(floatIconInners);
 
-  stage.classList.remove("is-service-view");
-  if (typeof unlockServiceViewScroll === "function") unlockServiceViewScroll();
+  if (typeof collapseFolderCard === "function") collapseFolderCard(lastFocusedCard);
+  lastFocusedCard?.setAttribute("aria-expanded", "false");
 
   let settled = false;
+  let animDone = false;
+  let scrollDone = false;
   const finish = () => {
     if (settled) return;
     settled = true;
     gsap.killTweensOf(detail);
-    gsap.killTweensOf(chrome);
-    gsap.set(headerBox, { clearProps: "transform,scale,y,filter" });
     gsap.set(title, { clearProps: "opacity,visibility" });
-    resetAllFolderCards();
+    gsap.set(siblingCards, { clearProps: "opacity,visibility" });
+    const restoreY = typeof getFolderRestoreScrollY === "function" ? getFolderRestoreScrollY() : window.scrollY;
+    const heldMinHeight = document.body.style.minHeight;
+    document.body.style.minHeight = `${Math.max(document.documentElement.scrollHeight, restoreY + window.innerHeight)}px`;
+    /* Restore the pinned hero height before the stage is released.
+       An auto-height pin lets the stage collapse, and the arc snaps with it. */
+    const lockedStageHeight = stage.style.getPropertyValue("--arc-stage-height");
+    if (lockedStageHeight) {
+      stage.style.height = lockedStageHeight;
+      stage.style.minHeight = lockedStageHeight;
+    }
+    const cardTopBeforeRestore = lastFocusedCard?.getBoundingClientRect().top ?? 0;
+    document.querySelector(".hero-pin")?.classList.remove("is-folder-expanded");
+    stage.classList.remove("is-service-view");
+    resetStageFit();
+    placeFolderChrome(false);
+    hideArcCardThread();
+    openCardRestY = null;
     gsap.set(detail, { autoAlpha: 0 });
     detail.hidden = true;
     detail.setAttribute("aria-hidden", "true");
     isServiceDetailOpen = false;
+    if (typeof unlockServiceViewScroll === "function") unlockServiceViewScroll();
+    document.body.style.minHeight = heldMinHeight;
     if (typeof refreshCarouselPosition === "function") refreshCarouselPosition();
+    const cardTopAfterRestore = lastFocusedCard?.getBoundingClientRect().top ?? cardTopBeforeRestore;
+    const restoreShift = cardTopAfterRestore - cardTopBeforeRestore;
+    if (Math.abs(restoreShift) > 1) {
+      const nextY = Math.max(0, window.scrollY + restoreShift);
+      window.scrollTo(0, nextY);
+      window.Motion?.getLenis?.()?.scrollTo?.(nextY, { immediate: true });
+    }
     if (lastFocusedCard) lastFocusedCard.focus({ preventScroll: true });
   };
+  const tryFinish = () => {
+    if (animDone && scrollDone) finish();
+  };
+
+  restoreFolderScroll(() => {
+    scrollDone = true;
+    tryFinish();
+  });
 
   if (prefersReducedMotion()) {
-    resetAllFolderCards();
-    if (typeof refreshCarouselPosition === "function") refreshCarouselPosition();
-    gsap.set(detail, { autoAlpha: 0 });
-    gsap.set(chrome, { autoAlpha: 1 });
-    finish();
+    animDone = true;
+    tryFinish();
     return;
   }
 
-  if (typeof refreshCarouselPosition === "function") refreshCarouselPosition();
-  if (lastFocusedCard) {
-    gsap.set(lastFocusedCard, {
-      autoAlpha: 0,
-      scale: 0.94,
-      filter: useBlur ? "blur(8px)" : "none",
-    });
-  }
-  gsap.set(siblingCards, { autoAlpha: 0 });
-  gsap.set(chrome, { autoAlpha: 0 });
-
   serviceDetailTween = gsap.timeline({
     defaults: { ease: window.Motion ? Motion.ease() : "power2.out" },
-    onComplete: finish,
+    onComplete: () => {
+      animDone = true;
+      tryFinish();
+    },
   });
 
-  /* Icons collapse inward */
   serviceDetailTween.to(
     floatIcons,
     {
@@ -840,40 +1132,14 @@ function closeServiceDetail() {
   );
   serviceDetailTween.to(floatIconInners, { scale: 0.75, duration: 0.2, stagger: 0.03 }, 0);
   serviceDetailTween.to(threadPaths, { autoAlpha: 0, duration: 0.18 }, 0);
-  serviceDetailTween.to(threads, { autoAlpha: 0, scale: 0.94, duration: 0.2 }, 0);
+  serviceDetailTween.to(threads, { autoAlpha: 0, y: 8, scale: 0.96, duration: 0.2 }, 0);
   serviceDetailTween.to(orbitRing, { autoAlpha: 0, duration: 0.2 }, 0);
-  serviceDetailTween.to(backBtn, { autoAlpha: 0, duration: 0.16 }, 0);
-
-  /* Title box soft-dissolves; card returns */
-  serviceDetailTween.to(
-    headerBox,
-    {
-      autoAlpha: 0,
-      scale: 0.94,
-      y: 8,
-      filter: useBlur ? "blur(6px)" : "none",
-      duration: 0.32,
-    },
-    0.1
-  );
-
-  if (lastFocusedCard) {
-    serviceDetailTween.to(
-      lastFocusedCard,
-      {
-        autoAlpha: 1,
-        scale: 1,
-        filter: "blur(0px)",
-        duration: 0.4,
-        ease: window.Motion ? Motion.ease() : "power2.out",
-      },
-      0.22
-    );
-  }
-  serviceDetailTween.to(detail, { autoAlpha: 0, duration: 0.22 }, 0.38);
-  serviceDetailTween.to(siblingCards, { autoAlpha: 1, duration: 0.28, stagger: 0.02 }, 0.32);
-  serviceDetailTween.to(chrome, { autoAlpha: 1, duration: 0.3 }, 0.3);
-  serviceDetailTween.call(finish, null, 0.72);
+  serviceDetailTween.to(siblingCards, { autoAlpha: 1, duration: 0.28, stagger: 0.02 }, 0.12);
+  serviceDetailTween.to(detail, { autoAlpha: 0, duration: 0.22 }, 0.24);
+  serviceDetailTween.call(() => {
+    animDone = true;
+    tryFinish();
+  }, null, 0.5);
 }
 
 function getServiceIdFromItem(item) {
@@ -881,9 +1147,12 @@ function getServiceIdFromItem(item) {
 }
 
 function handleCardActivate(item) {
-  if (isServiceDetailOpen) return;
-  const serviceId = getServiceIdFromItem(item);
   const card = item?.querySelector(".file-card");
+  if (isServiceDetailOpen) {
+    if (card && card === lastFocusedCard) closeServiceDetail();
+    return;
+  }
+  const serviceId = getServiceIdFromItem(item);
   if (!serviceId || !card) return;
   openServiceDetail(serviceId, card);
 }
@@ -891,8 +1160,6 @@ function handleCardActivate(item) {
 function initServiceScreen() {
   const detail = getServiceDetailEl();
   if (!detail) return;
-
-  detail.querySelector(".service-detail__back")?.addEventListener("click", closeServiceDetail);
 
   window.addEventListener("keydown", (e) => {
     if (!isServiceDetailOpen) return;
@@ -908,6 +1175,8 @@ function initServiceScreen() {
 
     card.setAttribute("role", "button");
     card.setAttribute("tabindex", "0");
+    card.setAttribute("aria-expanded", "false");
+    card.setAttribute("aria-controls", "service-detail");
     card.setAttribute(
       "aria-label",
       `View ${card.querySelector(".card-title")?.textContent || "service"} services`
@@ -928,4 +1197,5 @@ function initServiceScreen() {
   });
 
   resetAllFolderCards();
+  requestAnimationFrame(() => getArcPointCache());
 }

@@ -9,7 +9,7 @@ test.describe("Carousel portfolio", () => {
 
   test("loads hero title and carousel cards", async ({ page }) => {
     await expect(page.locator(".hero-title-accent")).toHaveText("Level Up Your Content");
-    await expect(page.locator(".hero-services-cta")).toHaveText("Click here to get our services");
+    await expect(page.locator(".hero-services-cta")).toHaveCount(0);
     await expect(page.locator(".carousel-item")).toHaveCount(6);
     await expect(page.locator(".carousel-item.is-active")).toHaveCount(1);
   });
@@ -222,10 +222,6 @@ test.describe("Carousel portfolio", () => {
     expect(titleAfterContinue).not.toBe(titleAfterWrap);
   });
 
-  test("hero services CTA links to email", async ({ page }) => {
-    await expect(page.locator(".hero-services-cta")).toHaveAttribute("href", "mailto:hello@levelupcontent.com");
-  });
-
   test("active card shows tagline and stacked papers", async ({ page }) => {
     const activeCard = page.locator(".carousel-item.is-active .file-card");
     await expect(activeCard.locator(".file-sheet--front")).toBeVisible();
@@ -262,19 +258,29 @@ test.describe("Carousel portfolio", () => {
     await expect(detail.locator(".service-thread")).toHaveCount(5);
     await expect(detail.locator(".service-thread__label").first()).toContainText("Long-form");
     await expect(detail.locator(".service-thread__path")).toHaveCount(5);
-    await expect(detail.locator(".service-detail__float-icon")).toHaveCount(4);
-    /* Soft dissolve: card fades while detail appears in place */
-    await expect(activeCard).toHaveCSS("opacity", "0", { timeout: 3000 });
-    await expect(detail.locator(".service-detail__header-box")).toBeVisible();
-    await expect(detail.locator(".service-detail__float-icon").first()).toBeVisible({ timeout: 3000 });
+    await expect(detail.locator(".service-detail__float-icon")).toHaveCount(0);
+    await expect(activeCard).toBeVisible();
+    await expect(activeCard).toHaveAttribute("aria-expanded", "true");
+    await expect(detail.locator(".service-thread__label").first()).toBeVisible();
+    const labelLefts = await detail.locator(".service-thread__label").evaluateAll((els) =>
+      els.map((el) => el.getBoundingClientRect().left)
+    );
+    expect(Math.max(...labelLefts) - Math.min(...labelLefts)).toBeLessThan(4);
+    const cardBox = await activeCard.boundingBox();
+    const detailBox = await detail.boundingBox();
+    expect(cardBox).toBeTruthy();
+    expect(detailBox).toBeTruthy();
+    expect(cardBox.y).toBeGreaterThanOrEqual(0);
+    expect(detailBox.y).toBeGreaterThan(cardBox.y + cardBox.height * 0.45);
   });
 
-  test("service detail closes with back button", async ({ page }) => {
-    await page.locator(".carousel-item.is-active .file-card").click();
+  test("service detail closes by clicking the open card", async ({ page }) => {
+    const activeCard = page.locator(".carousel-item.is-active .file-card");
+    await activeCard.click();
     await expect(page.locator("#service-detail")).toBeVisible();
-    await expect(page.locator(".service-detail__back")).toBeVisible();
+    await expect(page.locator(".service-detail__back")).toHaveCount(0);
     await page.waitForTimeout(1200);
-    await page.locator(".service-detail__back").click({ force: true });
+    await activeCard.click({ force: true });
     await expect(page.locator("#service-detail")).toBeHidden({ timeout: 8000 });
     await expect(page.locator(".carousel-item.is-active")).toBeVisible();
   });
